@@ -28,3 +28,4 @@ msg.micwands.err.neutral=neutral or pacified creatures
 msg.micwands.err.mob=hostile living creatures
 msg.micwands.faction.full=Your faction has reached the maximum number of members (%d§c)
 msg.micwands.faction.mob_death=Your faction member %s has died
+msg.micwands.home.set=Faction home set at (%d, %d, %d)

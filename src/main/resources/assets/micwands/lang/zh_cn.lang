@@ -28,3 +28,4 @@ msg.micwands.err.neutral=中立或已安抚生物
 msg.micwands.err.mob=敌对生物
 msg.micwands.faction.full=§c你的阵营成员数量已达上限（%d§c人）
 msg.micwands.faction.mob_death=你的阵营成员 %s 已死亡
+msg.micwands.home.set=阵营驻地被设置在 (%d, %d, %d)

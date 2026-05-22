@@ -15,6 +15,7 @@ import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTUtil;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -28,11 +29,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 // 在类声明上方添加事件总线订阅
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber
 public class FactionManager {
     private static final String DATA_NAME = "MicWandsFactions";
+    private static final Map<Integer, FactionManager> INSTANCES = new ConcurrentHashMap<>();
     private final World world;
     private final FactionData data;
 
@@ -45,7 +48,15 @@ public class FactionManager {
     }
 
     public static FactionManager getInstance(World world) {
-        return new FactionManager(world);
+        if (world == null)
+            return null;
+        int dimId = world.provider.getDimension();
+        FactionManager instance = INSTANCES.get(dimId);
+        if (instance == null || instance.world != world) {
+            instance = new FactionManager(world);
+            INSTANCES.put(dimId, instance);
+        }
+        return instance;
     }
 
     public void createFaction(String name, UUID founder) {
@@ -144,7 +155,8 @@ public class FactionManager {
     public static class FactionData extends WorldSavedData {
         public final Map<String, HashSet<UUID>> factionMembers = new HashMap<>();
         public final Map<UUID, String> playerFactions = new HashMap<>();
-        public final Map<UUID, String> playerNames = new HashMap<>(); // 新增名称存储
+        public final Map<UUID, String> playerNames = new HashMap<>();
+        public final Map<String, NBTTagCompound> homePositions = new HashMap<>();
 
         public FactionData(String name) {
             super(name);
@@ -171,6 +183,11 @@ public class FactionManager {
             for (String uuidStr : nameMap.getKeySet()) {
                 playerNames.put(UUID.fromString(uuidStr), nameMap.getString(uuidStr));
             }
+
+            NBTTagCompound homes = nbt.getCompoundTag("homes");
+            for (String key : homes.getKeySet()) {
+                homePositions.put(key, homes.getCompoundTag(key));
+            }
         }
 
         @Override
@@ -189,8 +206,20 @@ public class FactionManager {
                 playerMap.setString(entry.getKey().toString(), entry.getValue());
             }
 
+            NBTTagCompound nameMap = new NBTTagCompound();
+            for (Map.Entry<UUID, String> entry : playerNames.entrySet()) {
+                nameMap.setString(entry.getKey().toString(), entry.getValue());
+            }
+
+            NBTTagCompound homes = new NBTTagCompound();
+            for (Map.Entry<String, NBTTagCompound> entry : homePositions.entrySet()) {
+                homes.setTag(entry.getKey(), entry.getValue());
+            }
+
             compound.setTag("factions", factions);
             compound.setTag("playerMap", playerMap);
+            compound.setTag("playerNames", nameMap);
+            compound.setTag("homes", homes);
             return compound;
         }
 
@@ -223,7 +252,6 @@ public class FactionManager {
     /**
      * 处理同阵营实体间的伤害事件
      */
-    @SubscribeEvent
     public void onEntityDamage(LivingAttackEvent event) {
         Entity source = event.getSource().getTrueSource();
         if (source instanceof EntityLivingBase
@@ -231,9 +259,11 @@ public class FactionManager {
                 && source.world != null) {
             EntityLivingBase attacker = (EntityLivingBase) source;
             EntityLivingBase target = (EntityLivingBase) event.getEntity();
+            // PVP 不应被阵营系统取消
+            if (attacker instanceof EntityPlayer && target instanceof EntityPlayer)
+                return;
             if (isSameFaction(attacker, target)) {
                 event.setCanceled(true);
-                // 新增仇恨清除逻辑
                 if (attacker instanceof EntityLiving) {
                     ((EntityLiving) attacker).setAttackTarget(null);
                     ((EntityLiving) attacker).setRevengeTarget(null);
@@ -332,5 +362,29 @@ public class FactionManager {
      */
     public boolean isFactionFull(String factionName) {
         return getFactionMemberCount(factionName) >= ModConfig.factionIMobMaxMembers;
+    }
+
+    public void setFactionHome(UUID ownerId, BlockPos pos) {
+        String faction = getPlayerFaction(ownerId);
+        if (faction == null || data == null)
+            return;
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("X", pos.getX());
+        tag.setInteger("Y", pos.getY());
+        tag.setInteger("Z", pos.getZ());
+        data.homePositions.put(faction, tag);
+        data.markDirty();
+    }
+
+    public BlockPos getHomeForEntity(UUID entityId) {
+        if (data == null)
+            return null;
+        String faction = data.getEntityFaction(entityId);
+        if (faction == null)
+            return null;
+        NBTTagCompound tag = data.homePositions.get(faction);
+        if (tag == null)
+            return null;
+        return new BlockPos(tag.getInteger("X"), tag.getInteger("Y"), tag.getInteger("Z"));
     }
 }

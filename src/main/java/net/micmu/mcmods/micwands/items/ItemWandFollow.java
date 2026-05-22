@@ -1,11 +1,19 @@
 package net.micmu.mcmods.micwands.items;
 
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.world.World;
 
+import net.micmu.mcmods.micwands.core.FactionManager;
 import net.micmu.mcmods.micwands.core.WandsCore;
 
 /**
@@ -25,6 +33,23 @@ public class ItemWandFollow extends ItemWand {
     /**
      *
      */
+    @Override
+    public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (player.isSneaking() && !worldIn.isRemote) {
+            IBlockState state = worldIn.getBlockState(pos);
+            if (state.isFullBlock() && state.getMaterial() != Material.WATER && state.getMaterial() != Material.LAVA) {
+                FactionManager fm = FactionManager.getInstance(worldIn);
+                if (fm != null && fm.getPlayerFaction(player.getUniqueID()) != null) {
+                    fm.setFactionHome(player.getUniqueID(), pos);
+                    player.sendStatusMessage(new TextComponentTranslation("msg.micwands.home.set", pos.getX(), pos.getY(), pos.getZ()), true);
+                    return EnumActionResult.SUCCESS;
+                }
+                return EnumActionResult.PASS;
+            }
+        }
+        return EnumActionResult.PASS;
+    }
+
     @Override
     protected int onWandInteract(EntityPlayer player, EntityLivingBase entity) {
         final WandsCore wc = WandsCore.getInstance();

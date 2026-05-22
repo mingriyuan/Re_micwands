@@ -1,6 +1,5 @@
 package net.micmu.mcmods.micwands.core;
 
-import net.micmu.mcmods.micwands.items.ItemWandEnfeeble;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityGolem;
@@ -71,19 +70,6 @@ final class EventHandlers {
             }
         }
     } 
-    /*@SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onPlayerEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if ((event.getSide() == Side.SERVER) && (event.getTarget() instanceof EntityLivingBase)) {
-            EntityPlayer caster = event.getEntityPlayer();
-            EntityLivingBase target = (EntityLivingBase) event.getTarget();
-            ItemStack stack = caster.getHeldItem(event.getHand());
-
-            if (stack.getItem() instanceof ItemWandEnfeeble) {
-                int result = WandsCore.getInstance().wandPacify(target, caster);
-                // 处理结果...
-            }
-        }
-    }*/
 
     /**
      * @param event

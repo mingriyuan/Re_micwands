@@ -11,7 +11,7 @@ public class ModConfig {
     @net.minecraftforge.common.config.Config.RangeInt(min = 1, max = 50)
     public static int factionIMobMaxMembers = 15;
     
-    @net.minecraftforge.common.config.Config.Comment("AI最大跟随距离（方块数，1-100）")
+    @net.minecraftforge.common.config.Config.Comment("AI最大跟随距离（方块数，1-64）")
     @net.minecraftforge.common.config.Config.RangeInt(min = 1, max = 64)
     public static int aiMaxFollowDistance = 16; 
 }

@@ -30,7 +30,7 @@ public final class MicWandsItems {
      * @author Micmu
      */
     @EventBusSubscriber
-    private static final class Register {
+    public static final class Register {
 
         /**
          * 
