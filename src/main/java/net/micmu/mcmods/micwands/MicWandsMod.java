@@ -25,7 +25,6 @@ public class MicWandsMod {
 
     public static final Logger LOG = LogManager.getLogger(MODID);
 
-    // 在初始化方法中添加注册
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(new WolfAIModifier());

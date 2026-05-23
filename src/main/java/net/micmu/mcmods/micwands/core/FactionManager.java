@@ -15,6 +15,7 @@ import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTUtil;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
@@ -39,6 +40,9 @@ public class FactionManager {
     private final World world;
     private final FactionData data;
 
+    /**
+     * 私有构造函数，从世界加载或创建阵营数据
+     */
     private FactionManager(World world) {
         this.world = world;
         this.data = (FactionData) world.loadData(FactionData.class, DATA_NAME);
@@ -47,6 +51,9 @@ public class FactionManager {
         }
     }
 
+    /**
+     * 获取指定世界的阵营管理器实例（按维度ID缓存）
+     */
     public static FactionManager getInstance(World world) {
         if (world == null)
             return null;
@@ -59,13 +66,18 @@ public class FactionManager {
         return instance;
     }
 
+    /**
+     * 创建新阵营，并设置创始人
+     */
     public void createFaction(String name, UUID founder) {
         data.factionMembers.put(name, new HashSet<UUID>());
         data.playerFactions.put(founder, name);
         data.markDirty();
     }
 
-    // 新增显示名称设置方法
+    /**
+     * 为阵营生物设置带有派系名称的显示名称标签
+     */
     private void setupEntityDisplayName(EntityLivingBase entity, String factionName) {
         if (entity instanceof EntityLiving) {
             EntityLiving mob = (EntityLiving) entity;
@@ -81,8 +93,9 @@ public class FactionManager {
         }
     }
 
-    // 在FactionManager类中添加新方法
-    // 修改后的方法1：使用UUID作为阵营名
+    /**
+     * 将玩家驯服的生物加入其阵营（使用玩家UUID作为阵营标识）
+     */
     public void addTamedMobToPlayerFaction(EntityLiving mob, EntityPlayer caster) {
         // 新增实体阵营存在性检查
         if (getPlayerFaction(mob.getUniqueID()) != null) {
@@ -102,7 +115,9 @@ public class FactionManager {
         setupEntityDisplayName(mob, factionName);
     }
 
-    // 新增：处理实体驯服时的阵营同步
+    /**
+     * 处理实体被驯服时的阵营同步（通过驯服事件触发）
+     */
     public void addTamedEntity(EntityLivingBase entity, UUID ownerId) {
         // 新增实体阵营存在性检查
         if (getPlayerFaction(entity.getPersistentID()) != null) {
@@ -131,7 +146,9 @@ public class FactionManager {
         }
     }
 
-    // 向阵营添加实体
+    /**
+     * 将指定实体ID加入目标阵营
+     */
     public void addEntityToFaction(UUID entityId, String factionName) {
         if (isFactionFull(factionName)) {
             return; // 已达上限则不添加
@@ -147,21 +164,32 @@ public class FactionManager {
     }
 
 
+    /**
+     * 获取玩家所属阵营名称
+     */
     public String getPlayerFaction(UUID playerId) {
         return data != null ? data.playerFactions.get(playerId) : null;  // 添加空安全检查
     }
 
-    // 完善FactionData的NBT读写
+    /**
+     * 阵营数据持久化存储类（继承WorldSavedData实现自动读写）
+     */
     public static class FactionData extends WorldSavedData {
         public final Map<String, HashSet<UUID>> factionMembers = new HashMap<>();
         public final Map<UUID, String> playerFactions = new HashMap<>();
         public final Map<UUID, String> playerNames = new HashMap<>();
         public final Map<String, NBTTagCompound> homePositions = new HashMap<>();
 
+        /**
+         * 阵营数据构造函数
+         */
         public FactionData(String name) {
             super(name);
         }
 
+        /**
+         * 从NBT中读取所有阵营数据（成员、映射、名称、家园位置）
+         */
         @Override
         public void readFromNBT(NBTTagCompound nbt) {
             NBTTagCompound factions = nbt.getCompoundTag("factions");
@@ -190,6 +218,9 @@ public class FactionManager {
             }
         }
 
+        /**
+         * 将所有阵营数据写入NBT进行持久化存储
+         */
         @Override
         public NBTTagCompound writeToNBT(NBTTagCompound compound) {
             NBTTagCompound factions = new NBTTagCompound();
@@ -223,12 +254,16 @@ public class FactionManager {
             return compound;
         }
 
-        // 新增实体阵营查询方法（原注释位置缺少实现）
+        /**
+         * 查询实体所属阵营名称
+         */
         public String getEntityFaction(UUID entityId) {
             return playerFactions.getOrDefault(entityId, null);
         }
     }
-        // 正确放置在外层类中的方法
+    /**
+     * 获取任意实体所属的阵营名称（委托给FactionData）
+     */
     public String getEntityFaction(UUID entityId) {
         return data != null ? data.getEntityFaction(entityId) : null;
     }
@@ -250,9 +285,22 @@ public class FactionManager {
     }
     
     /**
-     * 处理同阵营实体间的伤害事件
+     * 处理同阵营伤害取消（PVP伤害不受影响）
      */
     public void onEntityDamage(LivingAttackEvent event) {
+        // 标记有防阳光标记的生物免疫火焰/阳光伤害（骷髅不再被阳光烧毁头盔）
+        EntityLivingBase victim = event.getEntityLiving();
+        if (victim != null && victim.getEntityData().getBoolean(WandsCore.NBT_KEY_B_SUNBURN_IMMUNE)) {
+            DamageSource dmgSrc = event.getSource();
+            if (dmgSrc == DamageSource.ON_FIRE
+                    || dmgSrc == DamageSource.IN_FIRE
+                    || dmgSrc == DamageSource.LAVA
+                    || dmgSrc == DamageSource.HOT_FLOOR) {
+                victim.extinguish();
+                event.setCanceled(true);
+                return;
+            }
+        }
         Entity source = event.getSource().getTrueSource();
         if (source instanceof EntityLivingBase
                 && event.getEntity() instanceof EntityLivingBase
@@ -276,7 +324,9 @@ public class FactionManager {
         }
     }
     
-    // 修改事件处理方法，添加空指针检查
+    /**
+     * 实体死亡时将其从阵营数据中移除，并通知阵营创始人
+     */
     @SubscribeEvent
     public static void onEntityDeath(LivingDeathEvent event) {
         EntityLivingBase entity = event.getEntityLiving();
@@ -308,10 +358,14 @@ public class FactionManager {
         }
     }
 
-    //处理进加入阵营的亡灵生物
+    /**
+     * 为加入阵营的亡灵生物装备附魔链甲套装并去除燃烧状态
+     */
     public void setupUndeadEquipment(EntityLiving mob, EntityPlayer caster) {
         // 去除燃烧状态
         mob.extinguish();
+        // 标记防阳光/火焰伤害，在 onEntityDamage 中拦截
+        mob.getEntityData().setBoolean(WandsCore.NBT_KEY_B_SUNBURN_IMMUNE, true);
         
         // 生成装甲掉落物并装备链甲
         for (EntityEquipmentSlot slot : new EntityEquipmentSlot[]{
@@ -364,6 +418,9 @@ public class FactionManager {
         return getFactionMemberCount(factionName) >= ModConfig.factionIMobMaxMembers;
     }
 
+    /**
+     * 设置阵营家园位置（所有成员生物的聚集点）
+     */
     public void setFactionHome(UUID ownerId, BlockPos pos) {
         String faction = getPlayerFaction(ownerId);
         if (faction == null || data == null)
@@ -376,6 +433,9 @@ public class FactionManager {
         data.markDirty();
     }
 
+    /**
+     * 获取实体所属阵营的家园坐标
+     */
     public BlockPos getHomeForEntity(UUID entityId) {
         if (data == null)
             return null;

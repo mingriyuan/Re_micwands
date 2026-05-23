@@ -37,6 +37,7 @@ public class WandsCore {
     public static final String NBT_KEY_L_FOLLOW_LAST_TIME     = "FollowLastTime";
     public static final String NBT_KEY_MiCOWNER               = "MicOwner";
     public static final String NBT_KEY_S_FACTION_DISPLAY      = "MiCFactionDisplay";
+    public static final String NBT_KEY_B_SUNBURN_IMMUNE       = "MicSunburnImmune";
     // @formatter:on
     private static final WandsCore INSTANCE = new WandsCore();
     private static final int PARMANENT_BABY_MAX_AGE = -500000000;

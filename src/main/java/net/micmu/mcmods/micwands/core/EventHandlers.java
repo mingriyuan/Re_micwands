@@ -6,7 +6,6 @@ import net.minecraft.entity.monster.EntityGolem;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.monster.EntitySnowman;
 import net.minecraft.entity.passive.EntityAnimal;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
@@ -35,18 +34,12 @@ import net.micmu.mcmods.micwands.items.ItemWand;
 @EventBusSubscriber
 final class EventHandlers {
 
-    /**
-     * @param event
-     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onEntityJoinWorld(EntityJoinWorldEvent event) {
         if (!event.getWorld().isRemote && (event.getEntity() instanceof EntityLiving))
             WandsCore.getInstance().initializeMob((EntityLiving) event.getEntity());
     }
 
-    /**
-     * @param event
-     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onEntityTamed(AnimalTameEvent event) {
         final EntityAnimal entity = event.getAnimal();
@@ -54,10 +47,7 @@ final class EventHandlers {
             WandsCore.getInstance().initializeNewTamedAnimal(entity, event.getTamer());
     }
 
-    /**
-     * @param event
-     */
-        @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onPlayerEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if ((event.getSide() == Side.SERVER) && (event.getHand() == EnumHand.MAIN_HAND) && (event.getTarget() instanceof EntityLivingBase) && !event.isCanceled()) {
             final ItemStack stack = event.getEntityPlayer().getHeldItem(EnumHand.MAIN_HAND);
@@ -71,9 +61,6 @@ final class EventHandlers {
         }
     } 
 
-    /**
-     * @param event
-     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onGolemSetAttackTarget(LivingSetAttackTargetEvent event) {
         if ((event.getTarget() != null) && (event.getEntityLiving() instanceof EntityGolem) && !event.isCanceled()) {
@@ -87,12 +74,8 @@ final class EventHandlers {
         }
     }
 
-    /**
-     * @param event
-     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onEntityHurt(LivingHurtEvent event) {
-        // 修改调用点为新方法 isFollowing
         if (!event.getEntityLiving().world.isRemote && ((event.getSource() == DamageSource.FALL) || (event.getSource() == DamageSource.IN_WALL)) && !event.isCanceled() && (event.getAmount() > 0.0F)
                 && WandsCore.getInstance().isFollowing(event.getEntityLiving())) {
             // FOLLOWING MOBS take fall/suffocation damage
@@ -114,17 +97,11 @@ final class EventHandlers {
         }
     }
 
-    /**
-     * @param event
-     */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLootTableLoad(LootTableLoadEvent event) {
         LootTableHandler.getInstance().initTable(event.getName(), event.getTable());
     }
 
-    /**
-     * @param event
-     */
     @SuppressWarnings("deprecation")
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onClientChatReceived(ClientChatReceivedEvent event) {
@@ -138,9 +115,6 @@ final class EventHandlers {
         }
     }
 
-    /**
-     *
-     */
     private EventHandlers() {
     }
 }
